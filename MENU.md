@@ -25,6 +25,7 @@
 "nnCron" Call("Coder::Settings", 1, "tab")
 "PowerPro" Call("Coder::Settings", 1, "powerpro")
 "R" Call("Coder::Settings", 1, "R")
+"RouterOS script" Call("Coder::Settings", 1, "rsc")
 "RTF" Call("Coder::Settings", 1, "rtf")
 "Ruby" Call("Coder::Settings", 1, "rb")
 "Rust" Call("Coder::Settings", 1, "rs")
