@@ -1,0 +1,1117 @@
+﻿;----------------------------------------------;
+;           Coder plugin syntax file           ;
+;----------------------------------------------;
+
+;Colors
+; Color need to be in #RRGGBB or #RGB format.
+; If color equal to zero, then color ignored.
+;
+;Font styles
+; 0  ignored.
+; 1  normal.
+; 2  bold.
+; 3  italic.
+; 4  bold italic.
+;
+;For comfort file viewing/editing set tab size to 8.
+
+;Author: rt001-hub (2026-12-13)
+;AkelPad 4.9.8 and higher
+;https://github.com/Lenchik/Akelpad-syntax-highlighting/blob/master/rsc.coder
+
+
+Files:
+;==========
+;File types
+;==========
+*.rsc
+
+
+;----------------------------------------------;
+;                  HighLight                   ;
+;----------------------------------------------;
+
+;Flags (sum of the members)
+;     1  case sensitive.
+;     2  word is a composition of characters ("Words:" section only). Example: "0123456789" - highlight words that contain only digits.
+;     4  quote end required ("Quotes:" section only).
+;     8  quote start string is ignored and last meet delimiter used as quote start ("Quotes:" section only).
+;    16  quote end string is ignored and first meet delimiter used as quote end ("Quotes:" section only).
+;    32  don't highlight quote start ("Quotes:" section only).
+;    64  don't highlight quote end ("Quotes:" section only).
+;   128  don't catch and don't highlight quote start ("Quotes:" section only).
+;   256  don't catch and don't highlight quote end ("Quotes:" section only).
+;   512  quote start, delimiter or word located at line start.
+;  1024  quote end, delimiter or word located at line end.
+;  2048  quote start is surrounded with delimiters ("Quotes:" section only).
+;  4096  quote end is surrounded with delimiters ("Quotes:" section only).
+;  8192  quote doesn't contain delimiters ("Quotes:" section only).
+; 16384  only quote start string is catched ("Quotes:" section only).
+; 32768  quote doesn't contain any character ("Quotes:" section only).
+
+
+Font:
+;=================================================================
+;FontStyle             FontSize              FaceName
+;=================================================================
+${HighLight_FontStyle} ${HighLight_FontSize} ${HighLight_FaceName}
+
+
+Colors:
+;=============================================================================================================================================================================================================================================================================================================================================================================================================================
+;BasicTextColor             BasicBkColor              SelTextColor              SelBkColor              LineTextColor              LineBkColor              LineBorderColor              AltTextColor              AltBkColor              AltBorderColor              ColumnColor              MarkerColor              CaretColor              UrlColor              ActiveUrlColor              VisitUrlColor
+;=============================================================================================================================================================================================================================================================================================================================================================================================================================
+${HighLight_BasicTextColor} ${HighLight_BasicBkColor} ${HighLight_SelTextColor} ${HighLight_SelBkColor} ${HighLight_LineTextColor} ${HighLight_LineBkColor} ${HighLight_LineBorderColor} ${HighLight_AltTextColor} ${HighLight_AltBkColor} ${HighLight_AltBorderColor} ${HighLight_ColumnColor} ${HighLight_MarkerColor} ${HighLight_CaretColor} ${HighLight_UrlColor} ${HighLight_ActiveUrlColor} ${HighLight_VisitUrlColor}
+
+
+BkImage:
+;==================================================
+;BkImageFile              BkImageAlpha
+;==================================================
+${HighLight_BkImageFile}  ${HighLight_BkImageAlpha}
+
+
+AutoMark:
+;====================================================================================================================
+;AutoMarkFlags             AutoMarkFontStyle              AutoMarkTextColor              AutoMarkBkColor
+;====================================================================================================================
+${HighLight_AutoMarkFlags} ${HighLight_AutoMarkFontStyle} ${HighLight_AutoMarkTextColor} ${HighLight_AutoMarkBkColor}
+
+
+Quotes:
+;===================================================================================
+;Flags  Font    Color   Color   Quote   Quote   Escape  Quote   Quote   Parent  Rule
+;       style   text    bkgrnd  start   end     char    include exclude ID      ID
+;===================================================================================
+;1=1 (Comment from # to end of line)
+1	3	${COMM}	0	"#"	""	""	""	""	0	0
+
+
+QuotesRE:
+;===========================================================================================
+;Flags  Pattern         \BackRef=(FontStyle,ColorText,ColorBk) \BackRef=...  ParentID RuleID
+;===========================================================================================
+;Double-quoted strings (quotes in ${DEL1}, inner text in ${STR}, RuleID=1 for variables)
+0	`(")([^"\\]*(?:\\.[^"\\]*)*)(")`	"\1=(0,${DEL1},0) \2=(0,${STR},0) \3=(0,${DEL1},0)"	0	1
+;Variable references inside strings (ParentID=1) and outside strings (ParentID=0) — $ in ${DEL1}, name in ${VAR}
+0	`(\$)([A-Za-z0-9_]+)`	"\1=(0,${DEL1},0) \2=(0,${VAR},0)"	1	0
+0	`(\$)([A-Za-z0-9_]+)`	"\1=(0,${DEL1},0) \2=(0,${VAR},0)"	0	0
+;Quoted variable references ($"my-var")
+0	`(\$)("[^"]+")`	"\1=(0,${DEL1},0) \2=(0,${VAR},0)"	0	0
+;Colon as a command prefix (at line start or after delimiters)
+0	`^([ \x09]*)(:)(?=[a-zA-Z])`	"\1=(0,0,0) \2=(0,${TAG},0)"	0	0
+0	`([ \x09\[{(;,=])(:)(?=[a-zA-Z])`	"\1=(0,${DEL1},0) \2=(0,${TAG},0)"	0	0
+;Minus as operator/separator (after space, delimiter, digit, quote or variable name)
+0	`((?<=[ \x09\[{(;,="0-9A-Za-z_])-(?![a-zA-Z0-9])|(?<=[ \x09\[{(;,="0-9])-)`	"\1=(0,${DEL1},0)"	0	0
+;Variable declaration and assignment (:local, :global, :set) — unquoted and quoted
+1	"(?<=:)(local|global|set)[ \x09]+([a-zA-Z0-9_]+)"	"\1=(2,${OP},0) \2=(0,${VAR},0)"	0	0
+1	`(?<=:)(local|global|set)[ \x09]+("[^"]+")`	"\1=(2,${OP},0) \2=(0,${VAR},0)"	0	0
+;MAC address (AA:BB:CC:DD:EE:FF) -> whole literal in ${NUM}
+0	`((?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:]))`	"\1=(0,${NUM},0)"	0	0
+;IPv4 address / CIDR (192.168.88.1/24) -> whole literal in ${NUM}
+0	`((?<![0-9.])[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?:/[0-9]{1,2})?(?![0-9./]))`	"\1=(0,${NUM},0)"	0	0
+;Time (00:01:00.500 or 1d 00:01:00) -> whole literal in ${NUM}
+0	`((?<![0-9:])(?:[0-9]+d[ \x09]+)?(?:[01]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.\d{1,6})?(?![0-9:]))`	"\1=(0,${NUM},0)"	0	0
+;IPv6 address / CIDR -> whole literal in ${NUM}
+0	`((?<![0-9a-fA-F:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?:(?::[0-9a-fA-F]{1,4}){1,6})|:(?:(?::[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(?::[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]+|::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])\.){3}(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])|(?:[0-9a-fA-F]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])\.){3}(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9]))(?:/(?:12[0-8]|1[01][0-9]|[1-9]?[0-9]))?(?![0-9a-fA-F:]))`	"\1=(0,${NUM},0)"	0	0
+;Menu path sections and subsections with a leading slash (/ip, /firewall, /system, etc.)
+1	"(/[a-zA-Z0-9_\-]+)"	"\1=(0,${TAG},0)"	0	0
+;Pure numbers right after = (dst-port=80) -> digits in ${NUM}
+0	`(=)(\d+)(?=[\s\]);}]|$)`	"\1=(0,${DEL1},0) \2=(0,${NUM},0)"	0	0
+;Compound numeric values after = (set:191, 80-443) -> number part in ${NUM}
+0	`(=)([a-zA-Z\-]+:|\d+[\-,])(\d+)(?=[\s\]);}]|$)`	"\1=(0,${DEL1},0) \2=(0,${HighLight_BasicTextColor},0) \3=(0,${NUM},0)"	0	0
+;Unquoted parameter values after = (excluding command substitutions in square brackets)
+0	`(=)((?:(?!\[)[^\s\]"$();{}])+)`	"\1=(0,${DEL1},0) \2=(0,${HighLight_BasicTextColor},0)"	0	0
+
+
+Delimiters:
+;===============================================
+;Flags  Font    Color   Color   Char(s)   Parent
+;       style   text    bkgrnd            ID
+;===============================================
+1	0	0	0	" "
+1	0	0	0	"	"
+1	0	${DEL1}	0	`"`
+1	0	${DEL1}	0	~
+1	0	${DEL1}	0	|
+1	0	${DEL1}	0	&
+1	0	${DEL1}	0	$
+1	0	${DEL1}	0	,
+1	0	${DEL1}	0	;
+1	0	${DEL1}	0	=
+1	0	${DEL1}	0	!
+1	0	${DEL1}	0	(
+1	0	${DEL1}	0	)
+1	0	${DEL1}	0	{
+1	0	${DEL1}	0	}
+1	0	${DEL1}	0	[
+1	0	${DEL1}	0	]
+1	0	${DEL1}	0	<
+1	0	${DEL1}	0	>
+1	0	${DEL2}	0	/
+1	0	${DEL2}	0	\
+1	0	${DEL2}	0	+
+1	0	${DEL2}	0	*
+1	0	${DEL2}	0	.
+1	0	0	0	:
+
+
+Words:
+;===========================================
+;Flags  Font    Color   Color   Word  Parent
+;       style   text    bkgrnd        ID
+;===========================================
+;--Control flow keywords (after :)--
+0	2	${OP}	0	do
+0	2	${OP}	0	else
+0	2	${OP}	0	for
+0	2	${OP}	0	foreach
+0	2	${OP}	0	from
+0	2	${OP}	0	if
+0	2	${OP}	0	on-error
+0	2	${OP}	0	onerror
+0	2	${OP}	0	retry
+0	2	${OP}	0	return
+0	2	${OP}	0	step
+0	2	${OP}	0	to
+0	2	${OP}	0	while
+;--System commands and utilities--
+0	2	${OP}	0	beep
+0	2	${OP}	0	blink
+0	2	${OP}	0	convert
+0	2	${OP}	0	delay
+0	2	${OP}	0	deserialize
+0	2	${OP}	0	error
+0	2	${OP}	0	execute
+0	2	${OP}	0	global
+0	2	${OP}	0	grep
+0	2	${OP}	0	led
+0	2	${OP}	0	len
+0	2	${OP}	0	local
+0	2	${OP}	0	log
+0	2	${OP}	0	nothing
+0	2	${OP}	0	parse
+0	2	${OP}	0	password
+0	2	${OP}	0	pick
+0	2	${OP}	0	ping
+0	2	${OP}	0	put
+0	2	${OP}	0	quit
+0	2	${OP}	0	range
+0	2	${OP}	0	redo
+0	2	${OP}	0	resolve
+0	2	${OP}	0	rndnum
+0	2	${OP}	0	rndstr
+0	2	${OP}	0	serialize
+0	2	${OP}	0	set
+0	2	${OP}	0	terminal
+0	2	${OP}	0	time
+0	2	${OP}	0	timestamp
+0	2	${OP}	0	typeof
+0	2	${OP}	0	undo
+;--Logging levels--
+0	0	${OP}	0	warning
+0	0	${OP}	0	debug
+0	0	${OP}	0	info
+;--Context commands--
+0	0	${OP}	0	add
+0	0	${OP}	0	comment
+0	0	${OP}	0	disable
+0	0	${OP}	0	edit
+0	0	${OP}	0	enable
+0	0	${OP}	0	export
+0	0	${OP}	0	find
+0	0	${OP}	0	get
+0	0	${OP}	0	import
+0	0	${OP}	0	make-static
+0	0	${OP}	0	monitor
+0	0	${OP}	0	move
+0	0	${OP}	0	print
+0	0	${OP}	0	remove
+0	0	${OP}	0	reset
+0	0	${OP}	0	reset-counters
+0	0	${OP}	0	reset-counters-all
+0	0	${OP}	0	unset
+;--Type conversion--
+0	0	${OP}	0	toarray
+0	0	${OP}	0	tobool
+0	0	${OP}	0	toid
+0	0	${OP}	0	toip
+0	0	${OP}	0	toip6
+0	0	${OP}	0	tonum
+0	0	${OP}	0	tostr
+0	0	${OP}	0	totime
+;--Root menu paths--
+0	0	${TAG}	0	app
+0	0	${TAG}	0	caps-man
+0	0	${TAG}	0	certificate
+0	0	${TAG}	0	console
+0	0	${TAG}	0	container
+0	0	${TAG}	0	disk
+0	0	${TAG}	0	driver
+0	0	${TAG}	0	file
+0	0	${TAG}	0	interface
+0	0	${TAG}	0	iot
+0	0	${TAG}	0	ip
+0	0	${TAG}	0	ipv6
+0	0	${TAG}	0	log
+0	0	${TAG}	0	lora
+0	0	${TAG}	0	metarouter
+0	0	${TAG}	0	mpls
+0	0	${TAG}	0	partitions
+0	0	${TAG}	0	port
+0	0	${TAG}	0	ppp
+0	0	${TAG}	0	queue
+0	0	${TAG}	0	radius
+0	0	${TAG}	0	routing
+0	0	${TAG}	0	safe-mode
+0	0	${TAG}	0	snmp
+0	0	${TAG}	0	special-login
+0	0	${TAG}	0	system
+0	0	${TAG}	0	task
+0	0	${TAG}	0	tool
+0	0	${TAG}	0	user
+0	0	${TAG}	0	user-manager
+0	0	${TAG}	0	wifi
+0	0	${TAG}	0	wireless
+;--Submenu paths--
+0	0	${TAG}	0	6to4
+0	0	${TAG}	0	accounting
+0	0	${TAG}	0	address
+0	0	${TAG}	0	address-list
+0	0	${TAG}	0	app
+0	0	${TAG}	0	arp
+0	0	${TAG}	0	bandwidth-server
+0	0	${TAG}	0	bandwidth-test
+0	0	${TAG}	0	bfd
+0	0	${TAG}	0	bgp
+0	0	${TAG}	0	bluetooth
+0	0	${TAG}	0	bonding
+0	0	${TAG}	0	bridge
+0	0	${TAG}	0	calea
+0	0	${TAG}	0	clock
+0	0	${TAG}	0	cloud
+0	0	${TAG}	0	connection
+0	0	${TAG}	0	detect-internet
+0	0	${TAG}	0	dhcp-client
+0	0	${TAG}	0	dhcp-relay
+0	0	${TAG}	0	dhcp-server
+0	0	${TAG}	0	dns
+0	0	${TAG}	0	e-mail
+0	0	${TAG}	0	environment
+0	0	${TAG}	0	eoip
+0	0	${TAG}	0	eoipv6
+0	0	${TAG}	0	ethernet
+0	0	${TAG}	0	fetch
+0	0	${TAG}	0	filter
+0	0	${TAG}	0	firewall
+0	0	${TAG}	0	flood-ping
+0	0	${TAG}	0	gpio
+0	0	${TAG}	0	gps
+0	0	${TAG}	0	graphing
+0	0	${TAG}	0	gre
+0	0	${TAG}	0	gre6
+0	0	${TAG}	0	hardware
+0	0	${TAG}	0	health
+0	0	${TAG}	0	history
+0	0	${TAG}	0	hotspot
+0	0	${TAG}	0	identity
+0	0	${TAG}	0	igmp-proxy
+0	0	${TAG}	0	ipip
+0	0	${TAG}	0	ipipv6
+0	0	${TAG}	0	ipsec
+0	0	${TAG}	0	isdn-client
+0	0	${TAG}	0	isdn-server
+0	0	${TAG}	0	isis
+0	0	${TAG}	0	kid-control
+0	0	${TAG}	0	l2tp-client
+0	0	${TAG}	0	l2tp-server
+0	0	${TAG}	0	layer7-protocol
+0	0	${TAG}	0	lcd
+0	0	${TAG}	0	lease
+0	0	${TAG}	0	leds
+0	0	${TAG}	0	license
+0	0	${TAG}	0	list
+0	0	${TAG}	0	logging
+0	0	${TAG}	0	lte
+0	0	${TAG}	0	mac-scan
+0	0	${TAG}	0	mac-server
+0	0	${TAG}	0	macvlan
+0	0	${TAG}	0	mangle
+0	0	${TAG}	0	media
+0	0	${TAG}	0	mesh
+0	0	${TAG}	0	modbus
+0	0	${TAG}	0	mqtt
+0	0	${TAG}	0	nat
+0	0	${TAG}	0	nat-pmp
+0	0	${TAG}	0	nd
+0	0	${TAG}	0	neighbor
+0	0	${TAG}	0	netwatch
+0	0	${TAG}	0	network
+0	0	${TAG}	0	note
+0	0	${TAG}	0	ntp
+0	0	${TAG}	0	ospf
+0	0	${TAG}	0	ovpn-client
+0	0	${TAG}	0	ovpn-server
+0	0	${TAG}	0	package
+0	0	${TAG}	0	packing
+0	0	${TAG}	0	pimsm
+0	0	${TAG}	0	ping-speed
+0	0	${TAG}	0	pool
+0	0	${TAG}	0	port
+0	0	${TAG}	0	ppp-client
+0	0	${TAG}	0	pppoe-client
+0	0	${TAG}	0	pppoe-server
+0	0	${TAG}	0	ppp-server
+0	0	${TAG}	0	pptp-client
+0	0	${TAG}	0	pptp-server
+0	0	${TAG}	0	profile
+0	0	${TAG}	0	proxy
+0	0	${TAG}	0	raw
+0	0	${TAG}	0	reboot
+0	0	${TAG}	0	reset-configuration
+0	0	${TAG}	0	resource
+0	0	${TAG}	0	reverse-proxy
+0	0	${TAG}	0	rip
+0	0	${TAG}	0	romon
+0	0	${TAG}	0	route
+0	0	${TAG}	0	routerboard
+0	0	${TAG}	0	rpki
+0	0	${TAG}	0	rule
+0	0	${TAG}	0	safe-mode
+0	0	${TAG}	0	scheduler
+0	0	${TAG}	0	script
+0	0	${TAG}	0	secret
+0	0	${TAG}	0	serial-terminal
+0	0	${TAG}	0	service
+0	0	${TAG}	0	service-port
+0	0	${TAG}	0	settings
+0	0	${TAG}	0	shutdown
+0	0	${TAG}	0	simple
+0	0	${TAG}	0	smb
+0	0	${TAG}	0	sms
+0	0	${TAG}	0	sniffer
+0	0	${TAG}	0	socks
+0	0	${TAG}	0	socksify
+0	0	${TAG}	0	speed-test
+0	0	${TAG}	0	ssh
+0	0	${TAG}	0	sstp-client
+0	0	${TAG}	0	sstp-server
+0	0	${TAG}	0	static
+0	0	${TAG}	0	stats
+0	0	${TAG}	0	sup-output
+0	0	${TAG}	0	switch
+0	0	${TAG}	0	swos
+0	0	${TAG}	0	table
+0	0	${TAG}	0	task
+0	0	${TAG}	0	tftp
+0	0	${TAG}	0	torch
+0	0	${TAG}	0	traceroute
+0	0	${TAG}	0	traffic-eng
+0	0	${TAG}	0	traffic-flow
+0	0	${TAG}	0	traffic-generator
+0	0	${TAG}	0	tree
+0	0	${TAG}	0	type
+0	0	${TAG}	0	upgrade
+0	0	${TAG}	0	upnp
+0	0	${TAG}	0	ups
+0	0	${TAG}	0	veth
+0	0	${TAG}	0	vlan
+0	0	${TAG}	0	vpls
+0	0	${TAG}	0	vrf
+0	0	${TAG}	0	vrrp
+0	0	${TAG}	0	vxlan
+0	0	${TAG}	0	watchdog
+0	0	${TAG}	0	wireguard
+0	0	${TAG}	0	wol
+;--RouterOS attributes--
+0	0	${ATTR}	0	aaa
+0	0	${ATTR}	0	accessible-via-web
+0	0	${ATTR}	0	account-local-traffic
+0	0	${ATTR}	0	ac-name
+0	0	${ATTR}	0	action
+0	0	${ATTR}	0	active-flow-timeout
+0	0	${ATTR}	0	active-mode
+0	0	${ATTR}	0	add-default-route
+0	0	${ATTR}	0	address
+0	0	${ATTR}	0	addresses
+0	0	${ATTR}	0	addresses-per-mac
+0	0	${ATTR}	0	address-list-timeout
+0	0	${ATTR}	0	address-pool
+0	0	${ATTR}	0	admin-mac
+0	0	${ATTR}	0	advertise-dns
+0	0	${ATTR}	0	advertise-mac-address
+0	0	${ATTR}	0	ageing-time
+0	0	${ATTR}	0	align
+0	0	${ATTR}	0	allocate-udp-ports-from
+0	0	${ATTR}	0	allow
+0	0	${ATTR}	0	allow-disable-external-interface
+0	0	${ATTR}	0	allowed-number
+0	0	${ATTR}	0	allow-guests
+0	0	${ATTR}	0	always-from-cache
+0	0	${ATTR}	0	area
+0	0	${ATTR}	0	area-id
+0	0	${ATTR}	0	arp
+0	0	${ATTR}	0	as
+0	0	${ATTR}	0	audio-max
+0	0	${ATTR}	0	audio-min
+0	0	${ATTR}	0	audio-monitor
+0	0	${ATTR}	0	auth
+0	0	${ATTR}	0	auth-algorithms
+0	0	${ATTR}	0	authenticate
+0	0	${ATTR}	0	authentication
+0	0	${ATTR}	0	authentication-password
+0	0	${ATTR}	0	authentication-protocol
+0	0	${ATTR}	0	authentication-types
+0	0	${ATTR}	0	auth-method
+0	0	${ATTR}	0	authoritative
+0	0	${ATTR}	0	auto-mac
+0	0	${ATTR}	0	automatic-supout
+0	0	${ATTR}	0	auto-negotiation
+0	0	${ATTR}	0	autonomous
+0	0	${ATTR}	0	auto-send-supout
+0	0	${ATTR}	0	backup-allowed
+0	0	${ATTR}	0	baud-rate
+0	0	${ATTR}	0	bidirectional-timeout
+0	0	${ATTR}	0	blank-interval
+0	0	${ATTR}	0	bootp-lease-time
+0	0	${ATTR}	0	bootp-support
+0	0	${ATTR}	0	bridge-mode
+0	0	${ATTR}	0	broadcast
+0	0	${ATTR}	0	broadcast-addresses
+0	0	${ATTR}	0	bsd-syslog
+0	0	${ATTR}	0	cable-settings
+0	0	${ATTR}	0	cache
+0	0	${ATTR}	0	cache-administrator
+0	0	${ATTR}	0	cache-entries
+0	0	${ATTR}	0	cache-hit-dscp
+0	0	${ATTR}	0	cache-max-ttl
+0	0	${ATTR}	0	cache-on-disk
+0	0	${ATTR}	0	cache-size
+0	0	${ATTR}	0	chain
+0	0	${ATTR}	0	change-tcp-mss
+0	0	${ATTR}	0	channel
+0	0	${ATTR}	0	channel-time
+0	0	${ATTR}	0	check-interval
+0	0	${ATTR}	0	cipher
+0	0	${ATTR}	0	client
+0	0	${ATTR}	0	client-to-client-reflection
+0	0	${ATTR}	0	comment
+0	0	${ATTR}	0	community
+0	0	${ATTR}	0	config
+0	0	${ATTR}	0	connection
+0	0	${ATTR}	0	connection-bytes
+0	0	${ATTR}	0	connection-idle-timeout
+0	0	${ATTR}	0	connection-limit
+0	0	${ATTR}	0	connection-mark
+0	0	${ATTR}	0	connection-nat-state
+0	0	${ATTR}	0	connection-rate
+0	0	${ATTR}	0	connection-state
+0	0	${ATTR}	0	connection-type
+0	0	${ATTR}	0	contact
+0	0	${ATTR}	0	content
+0	0	${ATTR}	0	contrast
+0	0	${ATTR}	0	copy-from
+0	0	${ATTR}	0	cpu
+0	0	${ATTR}	0	customer
+0	0	${ATTR}	0	data-bits
+0	0	${ATTR}	0	default
+0	0	${ATTR}	0	default-ap-tx-limit
+0	0	${ATTR}	0	default-authentication
+0	0	${ATTR}	0	default-client-tx-limit
+0	0	${ATTR}	0	default-forwarding
+0	0	${ATTR}	0	default-group
+0	0	${ATTR}	0	default-profile
+0	0	${ATTR}	0	default-route-distance
+0	0	${ATTR}	0	dhcp-option
+0	0	${ATTR}	0	dhcp-options
+0	0	${ATTR}	0	dh-group
+0	0	${ATTR}	0	dial-on-demand
+0	0	${ATTR}	0	directory
+0	0	${ATTR}	0	disabled
+0	0	${ATTR}	0	disable-running-check
+0	0	${ATTR}	0	discovery
+0	0	${ATTR}	0	disk-file-count
+0	0	${ATTR}	0	disk-file-name
+0	0	${ATTR}	0	disk-lines-per-file
+0	0	${ATTR}	0	disk-stop-on-full
+0	0	${ATTR}	0	display-time
+0	0	${ATTR}	0	distance
+0	0	${ATTR}	0	distribute-default
+0	0	${ATTR}	0	distribute-for-default-route
+0	0	${ATTR}	0	dns-interface
+0	0	${ATTR}	0	dns-name
+0	0	${ATTR}	0	dns-server
+0	0	${ATTR}	0	domain
+0	0	${ATTR}	0	dpd-interval
+0	0	${ATTR}	0	dpd-maximum-failures
+0	0	${ATTR}	0	dscp
+0	0	${ATTR}	0	dst-address
+0	0	${ATTR}	0	dst-address-list
+0	0	${ATTR}	0	dst-address-type
+0	0	${ATTR}	0	dst-delta
+0	0	${ATTR}	0	dst-end
+0	0	${ATTR}	0	dst-limit
+0	0	${ATTR}	0	dst-port
+0	0	${ATTR}	0	dst-start
+0	0	${ATTR}	0	dynamic
+0	0	${ATTR}	0	dynamic-label-range
+0	0	${ATTR}	0	eap-methods
+0	0	${ATTR}	0	enabled
+0	0	${ATTR}	0	enc-algorithm
+0	0	${ATTR}	0	enc-algorithms
+0	0	${ATTR}	0	encryption-password
+0	0	${ATTR}	0	encryption-protocol
+0	0	${ATTR}	0	engine-id
+0	0	${ATTR}	0	environment
+0	0	${ATTR}	0	exchange-mode
+0	0	${ATTR}	0	exclude-groups
+0	0	${ATTR}	0	fast-forward
+0	0	${ATTR}	0	file-limit
+0	0	${ATTR}	0	file-name
+0	0	${ATTR}	0	filter-ip-address
+0	0	${ATTR}	0	filter-ip-protocol
+0	0	${ATTR}	0	filter-mac
+0	0	${ATTR}	0	filter-mac-address
+0	0	${ATTR}	0	filter-mac-protocol
+0	0	${ATTR}	0	filter-port
+0	0	${ATTR}	0	filter-stream
+0	0	${ATTR}	0	firmware
+0	0	${ATTR}	0	flow-control
+0	0	${ATTR}	0	forward-delay
+0	0	${ATTR}	0	fragment
+0	0	${ATTR}	0	frame-size
+0	0	${ATTR}	0	frames-per-second
+0	0	${ATTR}	0	from
+0	0	${ATTR}	0	full-duplex
+0	0	${ATTR}	0	garbage-timer
+0	0	${ATTR}	0	gateway
+0	0	${ATTR}	0	gateway-class
+0	0	${ATTR}	0	gateway-keepalive
+0	0	${ATTR}	0	gateway-selection
+0	0	${ATTR}	0	generate-policy
+0	0	${ATTR}	0	generic-timeout
+0	0	${ATTR}	0	group
+0	0	${ATTR}	0	group-ciphers
+0	0	${ATTR}	0	group-key-update
+0	0	${ATTR}	0	hash-algorithm
+0	0	${ATTR}	0	hide-ssid
+0	0	${ATTR}	0	hop-limit
+0	0	${ATTR}	0	hotspot-address
+0	0	${ATTR}	0	html-directory
+0	0	${ATTR}	0	http-cookie-lifetime
+0	0	${ATTR}	0	http-proxy
+0	0	${ATTR}	0	icmp-options
+0	0	${ATTR}	0	icmp-timeout
+0	0	${ATTR}	0	idle-timeout
+0	0	${ATTR}	0	ignore-as-path-len
+0	0	${ATTR}	0	inactive-flow-timeout
+0	0	${ATTR}	0	in-bridge-port
+0	0	${ATTR}	0	in-bridge-port-list
+0	0	${ATTR}	0	incoming
+0	0	${ATTR}	0	in-filter
+0	0	${ATTR}	0	ingress-priority
+0	0	${ATTR}	0	in-interface
+0	0	${ATTR}	0	in-interface-list
+0	0	${ATTR}	0	instance
+0	0	${ATTR}	0	interfaces
+0	0	${ATTR}	0	interim-update
+0	0	${ATTR}	0	interval
+0	0	${ATTR}	0	ipsec-policy
+0	0	${ATTR}	0	ipsec-protocols
+0	0	${ATTR}	0	ipv4-options
+0	0	${ATTR}	0	irq
+0	0	${ATTR}	0	job
+0	0	${ATTR}	0	jump-target
+0	0	${ATTR}	0	keepalive-timeout
+0	0	${ATTR}	0	keep-max-sms
+0	0	${ATTR}	0	kind
+0	0	${ATTR}	0	l2mtu
+0	0	${ATTR}	0	latency-distribution-scale
+0	0	${ATTR}	0	layer7-protocol
+0	0	${ATTR}	0	lease-time
+0	0	${ATTR}	0	level
+0	0	${ATTR}	0	lifebytes
+0	0	${ATTR}	0	lifetime
+0	0	${ATTR}	0	limit
+0	0	${ATTR}	0	line-count
+0	0	${ATTR}	0	list
+0	0	${ATTR}	0	local-address
+0	0	${ATTR}	0	local-proxy-arp
+0	0	${ATTR}	0	location
+0	0	${ATTR}	0	login
+0	0	${ATTR}	0	login-by
+0	0	${ATTR}	0	log-prefix
+0	0	${ATTR}	0	loop-detect
+0	0	${ATTR}	0	lsr-id
+0	0	${ATTR}	0	mac-address
+0	0	${ATTR}	0	mac-winbox
+0	0	${ATTR}	0	managed-address-configuration
+0	0	${ATTR}	0	management-protection
+0	0	${ATTR}	0	management-protection-key
+0	0	${ATTR}	0	manual
+0	0	${ATTR}	0	manycast
+0	0	${ATTR}	0	max-cache-size
+0	0	${ATTR}	0	max-client-connections
+0	0	${ATTR}	0	max-connections
+0	0	${ATTR}	0	max-fresh-time
+0	0	${ATTR}	0	max-limit
+0	0	${ATTR}	0	max-message-age
+0	0	${ATTR}	0	max-mru
+0	0	${ATTR}	0	max-mtu
+0	0	${ATTR}	0	max-server-connections
+0	0	${ATTR}	0	max-sessions
+0	0	${ATTR}	0	max-station-count
+0	0	${ATTR}	0	max-udp-packet-size
+0	0	${ATTR}	0	memory-limit
+0	0	${ATTR}	0	memory-lines
+0	0	${ATTR}	0	memory-scroll
+0	0	${ATTR}	0	memory-stop-on-full
+0	0	${ATTR}	0	metric-bgp
+0	0	${ATTR}	0	metric-connected
+0	0	${ATTR}	0	metric-default
+0	0	${ATTR}	0	metric-ospf
+0	0	${ATTR}	0	metric-other-ospf
+0	0	${ATTR}	0	metric-rip
+0	0	${ATTR}	0	metric-static
+0	0	${ATTR}	0	min-rx
+0	0	${ATTR}	0	mirror
+0	0	${ATTR}	0	mme
+0	0	${ATTR}	0	mode
+0	0	${ATTR}	0	mpls-mtu
+0	0	${ATTR}	0	mq-pfifo-limit
+0	0	${ATTR}	0	mrru
+0	0	${ATTR}	0	mtu
+0	0	${ATTR}	0	multicast
+0	0	${ATTR}	0	multi-cpu
+0	0	${ATTR}	0	multiple-channels
+0	0	${ATTR}	0	multiplier
+0	0	${ATTR}	0	my-id-user-fqdn
+0	0	${ATTR}	0	name
+0	0	${ATTR}	0	nat
+0	0	${ATTR}	0	nat-traversal
+0	0	${ATTR}	0	netmask
+0	0	${ATTR}	0	network
+0	0	${ATTR}	0	new-connection-mark
+0	0	${ATTR}	0	new-packet-mark
+0	0	${ATTR}	0	new-routing-mark
+0	0	${ATTR}	0	new-ttl
+0	0	${ATTR}	0	no-ping-delay
+0	0	${ATTR}	0	note
+0	0	${ATTR}	0	nth
+0	0	${ATTR}	0	ntp-server
+0	0	${ATTR}	0	on-backup
+0	0	${ATTR}	0	on-event
+0	0	${ATTR}	0	only-headers
+0	0	${ATTR}	0	only-one
+0	0	${ATTR}	0	on-master
+0	0	${ATTR}	0	origination-interval
+0	0	${ATTR}	0	other-configuration
+0	0	${ATTR}	0	out-bridge-port
+0	0	${ATTR}	0	out-bridge-port-list
+0	0	${ATTR}	0	out-filter
+0	0	${ATTR}	0	out-interface
+0	0	${ATTR}	0	out-interface-list
+0	0	${ATTR}	0	p2p
+0	0	${ATTR}	0	packet-mark
+0	0	${ATTR}	0	packet-marks
+0	0	${ATTR}	0	packet-size
+0	0	${ATTR}	0	page
+0	0	${ATTR}	0	page-refresh
+0	0	${ATTR}	0	parent
+0	0	${ATTR}	0	parent-proxy
+0	0	${ATTR}	0	parent-proxy-port
+0	0	${ATTR}	0	parity
+0	0	${ATTR}	0	passthrough
+0	0	${ATTR}	0	password
+0	0	${ATTR}	0	path-vector-limit
+0	0	${ATTR}	0	paypal-accept-pending
+0	0	${ATTR}	0	paypal-allowed
+0	0	${ATTR}	0	paypal-secure-response
+0	0	${ATTR}	0	peer
+0	0	${ATTR}	0	per-connection-classifier
+0	0	${ATTR}	0	permissions
+0	0	${ATTR}	0	pfifo-limit
+0	0	${ATTR}	0	pfs-group
+0	0	${ATTR}	0	place-before
+0	0	${ATTR}	0	policy
+0	0	${ATTR}	0	pool
+0	0	${ATTR}	0	port
+0	0	${ATTR}	0	ports
+0	0	${ATTR}	0	preemption-mode
+0	0	${ATTR}	0	preferred-gateway
+0	0	${ATTR}	0	preferred-lifetime
+0	0	${ATTR}	0	prefix
+0	0	${ATTR}	0	primary-ntp
+0	0	${ATTR}	0	primary-server
+0	0	${ATTR}	0	priority
+0	0	${ATTR}	0	profile
+0	0	${ATTR}	0	propagate-ttl
+0	0	${ATTR}	0	proposal
+0	0	${ATTR}	0	proposal-check
+0	0	${ATTR}	0	proprietary-extensions
+0	0	${ATTR}	0	protocol
+0	0	${ATTR}	0	protocol-mode
+0	0	${ATTR}	0	psd
+0	0	${ATTR}	0	query-interval
+0	0	${ATTR}	0	query-response-interval
+0	0	${ATTR}	0	quick-leave
+0	0	${ATTR}	0	ra-delay
+0	0	${ATTR}	0	radius-eap-accounting
+0	0	${ATTR}	0	radius-mac-accounting
+0	0	${ATTR}	0	radius-mac-authentication
+0	0	${ATTR}	0	radius-mac-caching
+0	0	${ATTR}	0	radius-mac-format
+0	0	${ATTR}	0	radius-mac-mode
+0	0	${ATTR}	0	ra-interval
+0	0	${ATTR}	0	ra-lifetime
+0	0	${ATTR}	0	random
+0	0	${ATTR}	0	ranges
+0	0	${ATTR}	0	rate-limit
+0	0	${ATTR}	0	reachable-time
+0	0	${ATTR}	0	read-access
+0	0	${ATTR}	0	read-only
+0	0	${ATTR}	0	realm
+0	0	${ATTR}	0	receive-all
+0	0	${ATTR}	0	receive-enabled
+0	0	${ATTR}	0	receive-errors
+0	0	${ATTR}	0	red-avg-packet
+0	0	${ATTR}	0	red-burst
+0	0	${ATTR}	0	redistribute-bgp
+0	0	${ATTR}	0	redistribute-connected
+0	0	${ATTR}	0	redistribute-ospf
+0	0	${ATTR}	0	redistribute-other-bgp
+0	0	${ATTR}	0	redistribute-other-ospf
+0	0	${ATTR}	0	redistribute-rip
+0	0	${ATTR}	0	redistribute-static
+0	0	${ATTR}	0	red-limit
+0	0	${ATTR}	0	red-max-threshold
+0	0	${ATTR}	0	red-min-threshold
+0	0	${ATTR}	0	reject-with
+0	0	${ATTR}	0	remember
+0	0	${ATTR}	0	remote
+0	0	${ATTR}	0	remote-address
+0	0	${ATTR}	0	remote-ipv6-prefix-pool
+0	0	${ATTR}	0	remote-port
+0	0	${ATTR}	0	require-client-certificate
+0	0	${ATTR}	0	retransmit-interval
+0	0	${ATTR}	0	ripng
+0	0	${ATTR}	0	router-id
+0	0	${ATTR}	0	routing
+0	0	${ATTR}	0	routing-mark
+0	0	${ATTR}	0	routing-table
+0	0	${ATTR}	0	sa-dst-address
+0	0	${ATTR}	0	sa-src-address
+0	0	${ATTR}	0	scope
+0	0	${ATTR}	0	screen
+0	0	${ATTR}	0	secondary-ntp
+0	0	${ATTR}	0	secondary-server
+0	0	${ATTR}	0	secret
+0	0	${ATTR}	0	security
+0	0	${ATTR}	0	security-profile
+0	0	${ATTR}	0	security-profiles
+0	0	${ATTR}	0	send-initial-contact
+0	0	${ATTR}	0	serialize-connections
+0	0	${ATTR}	0	server
+0	0	${ATTR}	0	servers
+0	0	${ATTR}	0	service
+0	0	${ATTR}	0	service-name
+0	0	${ATTR}	0	set-system-time
+0	0	${ATTR}	0	settings
+0	0	${ATTR}	0	sfq-allot
+0	0	${ATTR}	0	sfq-perturb
+0	0	${ATTR}	0	shared-users
+0	0	${ATTR}	0	shares
+0	0	${ATTR}	0	show-at-login
+0	0	${ATTR}	0	show-dummy-rule
+0	0	${ATTR}	0	signup-allowed
+0	0	${ATTR}	0	sip-direct-media
+0	0	${ATTR}	0	skin
+0	0	${ATTR}	0	smtp-server
+0	0	${ATTR}	0	snooper
+0	0	${ATTR}	0	source
+0	0	${ATTR}	0	speed
+0	0	${ATTR}	0	split-user-domain
+0	0	${ATTR}	0	src-address
+0	0	${ATTR}	0	src-address-list
+0	0	${ATTR}	0	src-address-type
+0	0	${ATTR}	0	src-mac-address
+0	0	${ATTR}	0	src-port
+0	0	${ATTR}	0	ssid
+0	0	${ATTR}	0	ssid-all
+0	0	${ATTR}	0	state-after-reboot
+0	0	${ATTR}	0	static-algo-0
+0	0	${ATTR}	0	static-algo-1
+0	0	${ATTR}	0	static-algo-2
+0	0	${ATTR}	0	static-algo-3
+0	0	${ATTR}	0	static-key-0
+0	0	${ATTR}	0	static-key-1
+0	0	${ATTR}	0	static-key-2
+0	0	${ATTR}	0	static-key-3
+0	0	${ATTR}	0	static-sta-private-algo
+0	0	${ATTR}	0	static-sta-private-key
+0	0	${ATTR}	0	static-transmit-key
+0	0	${ATTR}	0	status-autorefresh
+0	0	${ATTR}	0	stop-bits
+0	0	${ATTR}	0	store-every
+0	0	${ATTR}	0	store-leases-disk
+0	0	${ATTR}	0	streaming-enabled
+0	0	${ATTR}	0	streaming-max-rate
+0	0	${ATTR}	0	streaming-server
+0	0	${ATTR}	0	supplicant-identity
+0	0	${ATTR}	0	switch-to-spt
+0	0	${ATTR}	0	switch-to-spt-bytes
+0	0	${ATTR}	0	switch-to-spt-interval
+0	0	${ATTR}	0	syslog-facility
+0	0	${ATTR}	0	syslog-severity
+0	0	${ATTR}	0	target
+0	0	${ATTR}	0	target-scope
+0	0	${ATTR}	0	tcp-close-timeout
+0	0	${ATTR}	0	tcp-close-wait-timeout
+0	0	${ATTR}	0	tcp-established-timeout
+0	0	${ATTR}	0	tcp-fin-wait-timeout
+0	0	${ATTR}	0	tcp-flags
+0	0	${ATTR}	0	tcp-last-ack-timeout
+0	0	${ATTR}	0	tcp-mss
+0	0	${ATTR}	0	tcp-syncookie
+0	0	${ATTR}	0	tcp-syn-received-timeout
+0	0	${ATTR}	0	tcp-syn-sent-timeout
+0	0	${ATTR}	0	tcp-time-wait-timeout
+0	0	${ATTR}	0	term
+0	0	${ATTR}	0	test-id
+0	0	${ATTR}	0	threshold
+0	0	${ATTR}	0	time
+0	0	${ATTR}	0	timeout
+0	0	${ATTR}	0	timeout-timer
+0	0	${ATTR}	0	time-zone
+0	0	${ATTR}	0	time-zone-name
+0	0	${ATTR}	0	tls-certificate
+0	0	${ATTR}	0	tls-host
+0	0	${ATTR}	0	tls-mode
+0	0	${ATTR}	0	to-addresses
+0	0	${ATTR}	0	topics
+0	0	${ATTR}	0	tos
+0	0	${ATTR}	0	tracking
+0	0	${ATTR}	0	transmit-hold-count
+0	0	${ATTR}	0	transparent-proxy
+0	0	${ATTR}	0	transport-address
+0	0	${ATTR}	0	trap-generators
+0	0	${ATTR}	0	trap-target
+0	0	${ATTR}	0	trap-version
+0	0	${ATTR}	0	ttl
+0	0	${ATTR}	0	tunnel
+0	0	${ATTR}	0	type
+0	0	${ATTR}	0	udp-stream-timeout
+0	0	${ATTR}	0	udp-timeout
+0	0	${ATTR}	0	unicast-ciphers
+0	0	${ATTR}	0	update-stats-interval
+0	0	${ATTR}	0	update-timer
+0	0	${ATTR}	0	use-compression
+0	0	${ATTR}	0	use-encryption
+0	0	${ATTR}	0	use-explicit-null
+0	0	${ATTR}	0	use-ip-firewall
+0	0	${ATTR}	0	use-ip-firewall-for-pppoe
+0	0	${ATTR}	0	use-ip-firewall-for-vlan
+0	0	${ATTR}	0	use-ipv6
+0	0	${ATTR}	0	use-mpls
+0	0	${ATTR}	0	use-peer-dns
+0	0	${ATTR}	0	use-peer-ntp
+0	0	${ATTR}	0	use-radius
+0	0	${ATTR}	0	users
+0	0	${ATTR}	0	use-service-tag
+0	0	${ATTR}	0	use-vj-compression
+0	0	${ATTR}	0	v3-protocol
+0	0	${ATTR}	0	valid-lifetime
+0	0	${ATTR}	0	value-name
+0	0	${ATTR}	0	vcno
+0	0	${ATTR}	0	verify-client-certificate
+0	0	${ATTR}	0	version
+0	0	${ATTR}	0	vlan-id
+0	0	${ATTR}	0	vrid
+0	0	${ATTR}	0	watch-address
+0	0	${ATTR}	0	watchdog-timer
+0	0	${ATTR}	0	wds-cost-range
+0	0	${ATTR}	0	wds-default-bridge
+0	0	${ATTR}	0	wds-default-cost
+0	0	${ATTR}	0	wds-ignore-ssid
+0	0	${ATTR}	0	wds-mode
+0	0	${ATTR}	0	web-access
+0	0	${ATTR}	0	wins-server
+0	0	${ATTR}	0	wmm-support
+0	0	${ATTR}	0	wpa2-pre-shared-key
+0	0	${ATTR}	0	wpa-pre-shared-key
+0	0	${ATTR}	0	write-access
+;--Logical operators and constants--
+0	0	${DEL1}	0	and
+0	0	${DEL1}	0	in
+0	0	${DEL1}	0	not
+0	0	${DEL1}	0	or
+0	0	${NUM}	0	auto
+0	0	${NUM}	0	false
+0	0	${NUM}	0	no
+0	0	${NUM}	0	none
+0	0	${NUM}	0	true
+0	0	${NUM}	0	unlimited
+0	0	${NUM}	0	yes
+;--Numbers--
+2	0	${NUM}	0	"0123456789"
+
+
+;----------------------------------------------;
+;                   CodeFold                   ;
+;----------------------------------------------;
+
+;Flags (sum of the members)
+;       1  case sensitive.
+;       2  force get fold name for function list from left at the fold start ("Folds:" section only).
+;       4  force get fold name for function list from right at the fold start, including fold start ("Folds:" section only).
+;       8  fold start ("Folds:" section) or skip start ("Skips:" section) located at line start.
+;      16  fold start ("Folds:" section) or skip start ("Skips:" section) located at line end.
+;      32  fold end ("Folds:" section) or skip end ("Skips:" section) located at line start.
+;      64  fold end ("Folds:" section) or skip end ("Skips:" section) located at line end.
+;     128  don't catch fold end ("Folds:" section) or skip end ("Skips:" section).
+;     256  additional to 128 flag - more priority is given to sibling level instead of parent level ("Folds:" section only).
+;     512  comment fold - fold ignore any other folds and skips inside ("Folds:" section only).
+;    1024  reserved.
+;    2048  deny fold - founded fold will be ignored ("Folds:" section only).
+;    4096  xml fold - "<tag" and "</tag>", "<single" and "/>", "<single" and ">" ("Folds:" section only).
+;    8192  don't check delimiters from left of fold start ("Folds:" section only).
+;   16384  don't check delimiters from right of fold start ("Folds:" section only).
+;   32768  don't check delimiters from left of fold end ("Folds:" section only).
+;   65536  don't check delimiters from right of fold end ("Folds:" section only).
+;  131072  deny delimiters ("Folds:" section only).
+;  262144  don't show fold in list ("Folds:" section only).
+; 1048576  regular expression in fold start ("Folds:" section) or skip start ("Skips:" section).
+; 2097152  regular expression in fold end ("Folds:" section) or skip end ("Skips:" section). Backreference \101 matches \1 in fold start, \102 matches \2 and so on.
+
+
+FoldPanel:
+;=================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+;PanelFirstBkColor            PanelSecondBkColor             PanelNormalFoldColor             PanelActiveFoldColor             PanelNormalNodeOpenBkColor             PanelNormalNodeCloseBkColor             PanelActiveNodeOpenBkColor             PanelActiveNodeCloseBkColor             PanelNormalNodeOpenSignColor             PanelNormalNodeCloseSignColor             PanelActiveNodeOpenSignColor             PanelActiveNodeCloseSignColor
+;=================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+${CodeFold_PanelFirstBkColor} ${CodeFold_PanelSecondBkColor} ${CodeFold_PanelNormalFoldColor} ${CodeFold_PanelActiveFoldColor} ${CodeFold_PanelNormalNodeOpenBkColor} ${CodeFold_PanelNormalNodeCloseBkColor} ${CodeFold_PanelActiveNodeOpenBkColor} ${CodeFold_PanelActiveNodeCloseBkColor} ${CodeFold_PanelNormalNodeOpenSignColor} ${CodeFold_PanelNormalNodeCloseSignColor} ${CodeFold_PanelActiveNodeOpenSignColor} ${CodeFold_PanelActiveNodeCloseSignColor}
+
+
+FoldList:
+;================================================
+;ListTextColor            ListBkColor
+;================================================
+${CodeFold_ListTextColor} ${CodeFold_ListBkColor}
+
+
+TagMark:
+;============================================================================================================
+;TagMarkFlags            TagMarkFontStyle             TagMarkTextColor             TagMarkBkColor
+;============================================================================================================
+${CodeFold_TagMarkFlags} ${CodeFold_TagMarkFontStyle} ${CodeFold_TagMarkTextColor} ${CodeFold_TagMarkBkColor}
+
+
+Skips:
+;=============================
+;Flags  Skip    Skip    Escape
+;       start   end     char
+;=============================
+1	"#"	""	""
+1	`"`	`"`	"\"
+
+
+Folds:
+;===========================================================================
+;Flags  Font    Color   Color   Fold   Fold   Deli      Parent  Rule    Rule
+;       style   text    bkgrnd  start  end    miters    ID      ID      file
+;===========================================================================
+;1179651 = 1 + 2 + 131072 + 1048576 (RegExp: чистое условие :if (...) и :do без хвоста do=)
+1179651	0	0	0	"(?:(?<=:do)|do\s*=)\s*\{"	"}"	""	0	0	0
+;1179651 = 1 + 2 + 131072 + 1048576 (RegExp: ветки } else и } on-error без хвоста ={)
+1179651	0	0	0	"(?:(?<=else)|(?<=on-error))\s*=?\s*\{"	"}"	""	0	0	0
+;393217 = 1 + 131072 + 262144 (Обычные { ... } — сворачиваются в коде с плюсиками, но не засоряют дерево)
+393217	0	0	0	"{"	"}"	""	0	0	0
+
+
+;----------------------------------------------;
+;                 AutoComplete                 ;
+;----------------------------------------------;
+
+;Flags (sum of the members)
+;  1  force case sensitive.
+;  2  force case insensitive.
+;  4  regular expression (only for "$="). Scan starts from caret line beginning and metacharacters \a or \z specified caret position.
+;  8  Don't show in listbox.
+
+
+CompleteList:
+;=====================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+;ListFontStyle                ListFontSize                 ListFaceName                 ListLineGap                 ListBlockIcon `"C:\1.dll", 0` ListBlockIconMargins "left;right"    ListHlBaseIcon `"C:\1.dll", 0` ListHlBaseIconMargins "left;right"    ListDocWordIcon `"C:\1.dll", 0` ListDocWordIconMargins "left;right"    ListBasicTextColor                 ListBasicBkColor                 ListSelTextColor                 ListSelBkColor
+;=====================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+${AutoComplete_ListFontStyle} ${AutoComplete_ListFontSize} ${AutoComplete_ListFaceName} ${AutoComplete_ListLineGap} ${AutoComplete_ListBlockIcon} ${AutoComplete_ListBlockIconMargins} ${AutoComplete_ListHlBaseIcon} ${AutoComplete_ListHlBaseIconMargins} ${AutoComplete_ListDocWordIcon} ${AutoComplete_ListDocWordIconMargins} ${AutoComplete_ListBasicTextColor} ${AutoComplete_ListBasicBkColor} ${AutoComplete_ListSelTextColor} ${AutoComplete_ListSelBkColor}
+
+
+Blocks:
+;=============================================================================
+;Abbreviations and blocks
+;=============================================================================
+$~if
+:if ($[]) do={
+	$[]
+}
+
+$~ife
+:if ($[]) do={
+	$[]
+} else={
+	$[]
+}
+
+$~foreach
+:foreach $[item] in=$[array] do={
+	$[]
+}
+
+$~for
+:for $[i] from=$[1] to=$[10] do={
+	$[]
+}
+
+$~onerror
+:onerror $[err] in={
+	$[]
+} do={
+	$[]
+}
+
+$~local
+:local $[varName] "$[]"
+
+$~log
+:log $[info] "$[]"
+
+$~while
+:while ($[]) do={
+	$[]
+}
+
+$~dowhile
+:do {
+	$[]
+} while=($[])
+
+$~global
+:global $[varName] "$[]"
+
+$~func
+:global $[funcName] do={
+	$[]
+	:return $[]
+}
+
+$~doerr
+:do {
+	$[]
+} on-error={
+	$[]
+}
+
+$~delay
+:delay $[1]s
+
+$~array
+:local $[arrName] {"$[key]"="$[val]"}
